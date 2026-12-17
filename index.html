@@ -52,7 +52,7 @@ button:focus{outline:none}button:focus-visible{outline:3px solid #fff;outline-of
 @keyframes ping{0%{box-shadow:0 0 0 0 #ff8a1fcc}100%{box-shadow:0 0 0 14px #ff8a1f00}}
 #sheet{position:fixed;inset:0;z-index:10;display:grid;align-items:end;justify-items:center;background:#14061a00;pointer-events:none;transition:background .4s}
 #sheet.open{background:#14061a99;pointer-events:auto}
-#box{position:relative;width:min(100%,460px);max-height:88vh;overflow:auto;margin:0 10px 10px;padding:26px 20px 22px;border-radius:22px;
+#box{position:relative;width:min(100% - 20px,460px);max-height:88vh;overflow:auto;margin:0 10px 10px;padding:26px 20px 22px;border-radius:22px;
   background:#3a1236;border:2px solid #ff8a1f66;box-shadow:0 -10px 40px #0009;transform:translateY(110%);transition:transform .55s cubic-bezier(.2,1.15,.4,1)}
 #sheet.open #box{transform:none}
 #x{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;border-radius:50%;background:#ffffff1a;color:#fff;font:700 22px/1 Fredoka,sans-serif;cursor:pointer}
@@ -69,9 +69,12 @@ button:focus{outline:none}button:focus-visible{outline:3px solid #fff;outline-of
 .nh{width:46px;margin:0 auto 10px;animation:pop2 .6s cubic-bezier(.3,1.8,.5,1)}
 #box .note p{font:600 clamp(21px,5.6vw,26px)/1.9 Cairo,Fredoka,sans-serif;color:#fff;text-align:center;animation:rise 1s .15s both cubic-bezier(.2,.8,.3,1)}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}}
-#field{position:relative;height:300px;margin-top:6px;border-radius:16px;background:#2a0f2e;overflow:hidden}
-.tgt{position:absolute;width:56px;height:56px;margin:-28px;border:0;padding:0;background:none;cursor:pointer;animation:pop2 .35s cubic-bezier(.3,1.8,.5,1)}
-.tgt svg{width:100%;height:100%}
+#gc{display:block;width:100%;height:min(52vh,360px);margin-top:10px;border-radius:16px;touch-action:none;cursor:grab}
+#bar{height:10px;border-radius:9px;background:#ffffff1a;overflow:hidden}
+#bar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#ff8a1f,#ffc067);transition:width .3s}
+#gift{display:grid;justify-items:center;gap:10px;margin:18px auto 6px;border:0;background:none;color:#ffd7a8;font:700 18px Fredoka,sans-serif;cursor:pointer}
+#gift svg{width:110px;height:110px;animation:wob 1.1s ease-in-out infinite;filter:drop-shadow(0 0 16px #ff8a1f)}
+@keyframes wob{25%{transform:rotate(-8deg) scale(1.05)}75%{transform:rotate(8deg) scale(1.05)}}
 #count{margin-top:10px;text-align:center;font-weight:700;color:#ffd7a8}
 #tip{position:fixed;left:0;right:0;bottom:22px;text-align:center;font-size:15px;color:#ffd7a8;opacity:0;transition:opacity 1s;pointer-events:none}
 #tip.show{opacity:.85}
@@ -115,7 +118,7 @@ const DECOYS='BMRSE';              // wrong letters floating around
 const bg=document.getElementById('bg');
 // what each picture opens when tapped (top-left, top-right, bottom-left, bottom-right)
 const NOTES={
-  note1:'كل عام وانتي بالف خير وان شاء عبال العيد ميلاد ال 100 واجي اتنمر عليك انك ختيارة <:',
+  note1:'كل عام وانتي بالف خير وان شاء الله عقبال العيد ميلاد ال 100 واجي اتنمر عليك انك ختيارة <:',
   note2:''    // write the second note here, or leave empty for no note
 };
 const cards=[['duo2',4,3,-8,'note1'],['duo9',72,5,7,'quiz'],['duo3',3,70,6,'note2'],['duo6',70,68,-6,'game']];
@@ -273,9 +276,9 @@ const open=(act,card)=>{
   if(act=='quiz')quiz();else if(act=='game')gameBox();else body.innerHTML=`<div class="note"><div class="nh">${pk}</div><p dir="auto">${esc(NOTES[act])}</p></div>`;
   sheet.classList.add('open');
 };
-const done=msg=>{body.insertAdjacentHTML('beforeend',`<div class="yay">${msg}</div>`);
+const done=(msg,auto=true)=>{body.insertAdjacentHTML('beforeend',`<div class="yay">${msg}</div>`);
   for(const p of P){p.vx+=(Math.random()-.5)*10;p.vy+=(Math.random()-.5)*10}
-  closeT=setTimeout(close,2600)};
+  if(auto)closeT=setTimeout(close,2600)};
 
 const QUIZ={q:'When was the first time we played Minecraft together?',
   a:[['5th of November',''],['3rd of December','not this one'],['31st of May','not this one']]};
@@ -289,18 +292,55 @@ function quiz(){
 }
 
 const pk='<svg viewBox="0 0 100 100"><path d="M50 92C20 70 4 50 4 32 4 17 15 8 28 8c10 0 18 6 22 14 4-8 12-14 22-14 13 0 24 9 24 24 0 18-16 38-46 60z" fill="#ff8a1f"/><path d="M50 26C40 42 40 70 50 88M50 26C60 42 60 70 50 88" stroke="#b84a0a" stroke-width="4" fill="none"/><path d="M48 24c0-8 2-13 7-17" stroke="#3f8f3a" stroke-width="8" fill="none" stroke-linecap="round"/></svg>';
+// game: slide Hala left/right to catch falling pumpkins, then open the gift
+const GIFT='You caught them all! Now you owe me a Minecraft night <:';  // the note she gets after the game
+const heroImg=new Image();heroImg.src='img/hala2.webp';
 function gameBox(){
-  const GOAL=6;let got=0;
-  body.innerHTML=`<h2>Quick! Catch ${GOAL} pumpkins</h2><div id="field"></div><div id="count">0 / ${GOAL}</div>`;
-  const field=document.getElementById('field'),count=document.getElementById('count');
-  const spawn=()=>{
-    const b=document.createElement('button');b.className='tgt';b.setAttribute('aria-label','Pumpkin');b.innerHTML=pk;
-    b.style.left=(12+Math.random()*76)+'%';b.style.top=(14+Math.random()*72)+'%';
-    b.addEventListener('pointerdown',()=>{b.remove();got++;count.textContent=`${got} / ${GOAL}`;
-      if(got<GOAL)spawn();else{field.remove();count.remove();done('Congratulations!')}});
-    field.appendChild(b);
+  const GOAL=8;let got=0;
+  body.innerHTML=`<h2>Catch ${GOAL} pumpkins</h2><div id="bar"><i></i></div><canvas id="gc"></canvas><div id="count">Drag her left and right</div>`;
+  const gc=document.getElementById('gc'),g=gc.getContext('2d'),fill=document.querySelector('#bar i'),count=document.getElementById('count');
+  const dpr=Math.min(devicePixelRatio||1,2),w=gc.clientWidth,h=gc.clientHeight;gc.width=w*dpr;gc.height=h*dpr;g.scale(dpr,dpr);
+  const hero={x:w/2,tx:w/2,w:58,h:66},drops=[],pops=[];let last=0,spawnIn=0,over=false;
+  const move=e=>{const r=gc.getBoundingClientRect();hero.tx=Math.max(hero.w/2,Math.min(w-hero.w/2,e.clientX-r.left))};
+  gc.addEventListener('pointerdown',e=>{gc.setPointerCapture(e.pointerId);move(e)});
+  gc.addEventListener('pointermove',move);
+  const stars=Array.from({length:30},()=>[Math.random()*w,Math.random()*h*.7,Math.random()*1.5+.4]);
+  const tick=ms=>{
+    if(!gc.isConnected)return;
+    const dt=last?Math.min((ms-last)/16.67,3):1;last=ms;
+    if(!over&&(spawnIn-=dt)<=0){spawnIn=38+Math.random()*22;drops.push({x:24+Math.random()*(w-48),y:-24,v:2.1+Math.random()*1.1+got*.08,r:Math.random()*6,s:(Math.random()-.5)*.08})}
+    hero.x+=(hero.tx-hero.x)*.25*dt;
+    // sky
+    const sky=g.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#1d0a24');sky.addColorStop(1,'#4a1740');g.fillStyle=sky;g.fillRect(0,0,w,h);
+    g.fillStyle='#fff4e6';for(const[x,y,r]of stars){g.globalAlpha=.35+.3*Math.sin(ms/600+x);g.fillRect(x,y,r,r)}g.globalAlpha=1;
+    g.fillStyle='#2a0f2e';g.beginPath();g.ellipse(w/2,h+30,w*.8,60,0,0,7);g.fill();
+    // drops
+    for(let i=drops.length;i--;){const d=drops[i];d.y+=d.v*dt;d.r+=d.s*dt;
+      if(!over&&d.y>h-hero.h-6&&d.y<h-10&&Math.abs(d.x-hero.x)<hero.w*.62){drops.splice(i,1);got++;
+        for(let k=0;k<10;k++)pops.push({x:d.x,y:d.y,vx:(Math.random()-.5)*5,vy:-Math.random()*4-1,l:1});
+        fill.style.width=(got/GOAL*100)+'%';count.textContent=`${got} / ${GOAL}`;
+        if(got>=GOAL){over=true;setTimeout(win,500)}continue}
+      if(d.y>h+30){drops.splice(i,1);continue}
+      g.save();g.translate(d.x,d.y);g.rotate(d.r);g.drawImage(spr,-17,-17,34,34);g.restore()}
+    for(let i=pops.length;i--;){const p=pops[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=.18*dt;p.l-=.03*dt;
+      if(p.l<=0){pops.splice(i,1);continue}g.globalAlpha=p.l;g.fillStyle='#ffc067';g.fillRect(p.x,p.y,3,3)}g.globalAlpha=1;
+    // Hala
+    const bob=Math.sin(ms/180)*2;
+    if(heroImg.complete&&heroImg.naturalWidth){const ar=heroImg.naturalWidth/heroImg.naturalHeight;g.drawImage(heroImg,hero.x-hero.h*ar/2,h-hero.h-4+bob,hero.h*ar,hero.h)}
+    else{g.fillStyle='#ffb4c8';g.fillRect(hero.x-20,h-hero.h,40,hero.h)}
+    requestAnimationFrame(tick);
   };
-  spawn();
+  requestAnimationFrame(tick);
+  const win=()=>{
+    if(!gc.isConnected)return;
+    gc.remove();document.getElementById('bar').remove();count.remove();
+    body.querySelector('h2').textContent='Congratulations!';
+    body.insertAdjacentHTML('beforeend',`<button id="gift" aria-label="Open your gift">${pk}<span>Tap to open your gift</span></button>`);
+    for(const p of P){p.vx+=(Math.random()-.5)*10;p.vy+=(Math.random()-.5)*10}
+    document.getElementById('gift').addEventListener('click',e=>{e.currentTarget.remove();
+      body.querySelector('h2').textContent='Your gift';
+      body.insertAdjacentHTML('beforeend',`<div class="note"><p dir="auto">${esc(GIFT)}</p></div>`)});
+  };
 }
 
 // a tap (not a swipe) on a picture card opens it
