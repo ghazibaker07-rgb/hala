@@ -6,7 +6,7 @@
 <title>Happy birthday Hala</title>
 <meta name="claude:search" content="An animated birthday card for Hala. First you tap the floating letters of her name in order; then hundreds of tiny heart-shaped pumpkin particles fly in and come together into a big beating heart with smaller hearts around it, and Happy Birthday Hala glows in the middle. A start button begins the music; once the name is filled in, blocky game-style photo cards and small pink character cutouts slide in around the heart, and swiping or tapping flings the pumpkin particles. Dark plum night background, like a particle animation greeting card or mini game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Fredoka:wght@500;700&family=Cairo:wght@600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--ink:#fff4e6;--pk:#ff8a1f}
 *{box-sizing:border-box;min-width:0}
@@ -47,6 +47,32 @@ button:focus{outline:none}button:focus-visible{outline:3px solid #fff;outline-of
 .card img{display:block;width:100%;aspect-ratio:5/4;object-fit:cover;border-radius:3px;image-rendering:pixelated}
 .w.fig{width:clamp(44px,11vw,78px)}
 .me{display:block;width:100%;animation:float 4s ease-in-out infinite alternate}
+.dot{position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:50%;background:var(--pk);border:3px solid #fff4e6;animation:ping 1.6s ease-out infinite}
+.dot.off{display:none}
+@keyframes ping{0%{box-shadow:0 0 0 0 #ff8a1fcc}100%{box-shadow:0 0 0 14px #ff8a1f00}}
+#sheet{position:fixed;inset:0;z-index:10;display:grid;align-items:end;justify-items:center;background:#14061a00;pointer-events:none;transition:background .4s}
+#sheet.open{background:#14061a99;pointer-events:auto}
+#box{position:relative;width:min(100%,460px);max-height:88vh;overflow:auto;margin:0 10px 10px;padding:26px 20px 22px;border-radius:22px;
+  background:#3a1236;border:2px solid #ff8a1f66;box-shadow:0 -10px 40px #0009;transform:translateY(110%);transition:transform .55s cubic-bezier(.2,1.15,.4,1)}
+#sheet.open #box{transform:none}
+#x{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;border-radius:50%;background:#ffffff1a;color:#fff;font:700 22px/1 Fredoka,sans-serif;cursor:pointer}
+#box h2{margin:0 40px 14px 0;font:700 21px/1.25 Fredoka,sans-serif;color:#ffd7a8}
+#box p{margin:0;font-size:17px;line-height:1.6;white-space:pre-line}
+.opt{display:block;width:100%;margin:10px 0 0;padding:14px 16px;border:2px solid #ff8a1f;border-radius:14px;background:#ff8a1f22;color:#fff;font:700 18px Fredoka,sans-serif;text-align:start;cursor:pointer;transition:.25s}
+.opt small{display:block;font-weight:500;font-size:14px;color:#ffb4c8;margin-top:4px}
+.opt.wrong{border-color:#ffffff30;background:#ffffff0d;color:#ffffff90;animation:shake .35s}
+.opt.right{border-color:#7be08a;background:#7be08a33}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.yay{margin-top:16px;text-align:center;font:400 30px/1.2 Pacifico,cursive;color:#fff;animation:pop2 .5s cubic-bezier(.3,1.8,.5,1)}
+@keyframes pop2{from{transform:scale(.3);opacity:0}}
+.note{text-align:center;padding:4px 6px 6px}
+.nh{width:46px;margin:0 auto 10px;animation:pop2 .6s cubic-bezier(.3,1.8,.5,1)}
+#box .note p{font:600 clamp(21px,5.6vw,26px)/1.9 Cairo,Fredoka,sans-serif;color:#fff;text-align:center;animation:rise 1s .15s both cubic-bezier(.2,.8,.3,1)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+#field{position:relative;height:300px;margin-top:6px;border-radius:16px;background:#2a0f2e;overflow:hidden}
+.tgt{position:absolute;width:56px;height:56px;margin:-28px;border:0;padding:0;background:none;cursor:pointer;animation:pop2 .35s cubic-bezier(.3,1.8,.5,1)}
+.tgt svg{width:100%;height:100%}
+#count{margin-top:10px;text-align:center;font-weight:700;color:#ffd7a8}
 #tip{position:fixed;left:0;right:0;bottom:22px;text-align:center;font-size:15px;color:#ffd7a8;opacity:0;transition:opacity 1s;pointer-events:none}
 #tip.show{opacity:.85}
 @keyframes drift{to{transform:rotate(calc(var(--r) * -.4)) translateY(-10px)}}
@@ -76,7 +102,8 @@ button:focus{outline:none}button:focus-visible{outline:3px solid #fff;outline-of
 </div>
 
 <div id="msg"><small>Happy Birthday</small><h1>HALA</h1></div>
-<div id="tip">Swipe or tap the pumpkins</div>
+<div id="tip">Swipe the pumpkins, tap the pictures</div>
+<div id="sheet"><div id="box" role="dialog" aria-modal="true"><button id="x" aria-label="Close">×</button><div id="body"></div></div></div>
 
 <script>
 {
@@ -86,10 +113,16 @@ const DECOYS='BMRSE';              // wrong letters floating around
 
 // ---- background pictures ----
 const bg=document.getElementById('bg');
-const cards=[['duo2',4,3,-8],['duo9',72,5,7],['duo3',3,70,6],['duo6',70,68,-6]];
+// what each picture opens when tapped (top-left, top-right, bottom-left, bottom-right)
+const NOTES={
+  note1:'كل عام وانتي بالف خير وان شاء عبال العيد ميلاد ال 100 واجي اتنمر عليك انك ختيارة <:',
+  note2:''    // write the second note here, or leave empty for no note
+};
+const cards=[['duo2',4,3,-8,'note1'],['duo9',72,5,7,'quiz'],['duo3',3,70,6,'note2'],['duo6',70,68,-6,'game']];
+const active=a=>a=='quiz'||a=='game'||!!NOTES[a];
 const mes=[['hala1',46,13],['hala3',4,42],['hala4',86,44],['hala2',62,89]];
 // hidden until her name is filled in, then they slide in from the sides
-bg.innerHTML=cards.map(([f,x,y,r],i)=>`<div class="w pic" style="left:min(${x}%,100% - clamp(120px,30vw,250px) - 14px);top:${y}%;--dx:${x<50?-70:70}vw;--dy:${y<50?-10:10}vh;--sr:${x<50?-25:25}deg;transition-delay:${i*.22}s"><div class="card" style="--r:${r}deg;animation-delay:-${i*2}s"><img src="img/${f}.webp" alt=""></div></div>`).join('')
+bg.innerHTML=cards.map(([f,x,y,r,a],i)=>`<div class="w pic" data-act="${active(a)?a:''}" style="left:min(${x}%,100% - clamp(120px,30vw,250px) - 14px);top:${y}%;--dx:${x<50?-70:70}vw;--dy:${y<50?-10:10}vh;--sr:${x<50?-25:25}deg;transition-delay:${i*.22}s"><div class="card" style="--r:${r}deg;animation-delay:-${i*2}s"><img src="img/${f}.webp" alt=""></div>${active(a)?'<i class="dot"></i>':''}</div>`).join('')
  +mes.map(([f,x,y],i)=>`<div class="w fig" style="left:${x}%;top:${y}%;--dx:0px;--dy:60px;--sr:${i%2?20:-20}deg;transition-delay:${.9+i*.2}s"><img class="me" src="img/${f}.webp" alt="" style="animation-delay:-${i*1.1}s"></div>`).join('');
 
 // ---- music + start ----
@@ -143,8 +176,9 @@ const SP=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),r:Math.ran
 // swipe through the pumpkins to fling them, tap to make them burst out
 const ptr={x:-999,y:-999,vx:0,vy:0};
 const R=phone?95:85;
-addEventListener('pointermove',e=>{if(ptr.x>-900){ptr.vx=ptr.vx*.5+(e.clientX-ptr.x)*.5;ptr.vy=ptr.vy*.5+(e.clientY-ptr.y)*.5}ptr.x=e.clientX;ptr.y=e.clientY},{passive:true});
-addEventListener('pointerdown',e=>{ptr.x=e.clientX;ptr.y=e.clientY;ptr.vx=ptr.vy=0;
+const inSheet=e=>document.getElementById('sheet').classList.contains('open');
+addEventListener('pointermove',e=>{if(inSheet())return;if(ptr.x>-900){ptr.vx=ptr.vx*.5+(e.clientX-ptr.x)*.5;ptr.vy=ptr.vy*.5+(e.clientY-ptr.y)*.5}ptr.x=e.clientX;ptr.y=e.clientY},{passive:true});
+addEventListener('pointerdown',e=>{if(inSheet())return;ptr.x=e.clientX;ptr.y=e.clientY;ptr.vx=ptr.vy=0;
   if(mode!='form')return;
   for(const p of P){const dx=p.x-ptr.x,dy=p.y-ptr.y,d=Math.hypot(dx,dy)||1;if(d<170){const k=(170-d)/170*16;p.vx+=dx/d*k;p.vy+=dy/d*k;p.rot=(Math.random()-.5)*3}}
   try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}},{passive:true});
@@ -225,6 +259,61 @@ function win(){
   const tip=document.getElementById('tip');
   setTimeout(()=>tip.classList.add('show'),4200);setTimeout(()=>tip.classList.remove('show'),9500);
 }
+
+// ---- tap a picture: note, quiz or game in a sheet that slides up ----
+const sheet=document.getElementById('sheet'),body=document.getElementById('body');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let closeT=0;
+const close=()=>{clearTimeout(closeT);sheet.classList.remove('open')};
+document.getElementById('x').addEventListener('click',close);
+sheet.addEventListener('click',e=>{if(e.target===sheet)close()});
+const open=(act,card)=>{
+  clearTimeout(closeT);
+  const dot=card.querySelector('.dot');if(dot)dot.classList.add('off');
+  if(act=='quiz')quiz();else if(act=='game')gameBox();else body.innerHTML=`<div class="note"><div class="nh">${pk}</div><p dir="auto">${esc(NOTES[act])}</p></div>`;
+  sheet.classList.add('open');
+};
+const done=msg=>{body.insertAdjacentHTML('beforeend',`<div class="yay">${msg}</div>`);
+  for(const p of P){p.vx+=(Math.random()-.5)*10;p.vy+=(Math.random()-.5)*10}
+  closeT=setTimeout(close,2600)};
+
+const QUIZ={q:'When was the first time we played Minecraft together?',
+  a:[['5th of November','Not this one'],['3rd of December','Not the December one either'],['31st of May','']]};
+function quiz(){
+  body.innerHTML=`<h2>${esc(QUIZ.q)}</h2>`+QUIZ.a.map(([t],i)=>`<button class="opt" data-i="${i}">${esc(t)}<small></small></button>`).join('');
+  body.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{
+    const [,note]=QUIZ.a[b.dataset.i];
+    if(note){b.classList.remove('wrong');void b.offsetWidth;b.classList.add('wrong');b.querySelector('small').textContent=note}
+    else if(!b.classList.contains('right')){b.classList.add('right');done('You remembered!')}
+  }));
+}
+
+const pk='<svg viewBox="0 0 100 100"><path d="M50 92C20 70 4 50 4 32 4 17 15 8 28 8c10 0 18 6 22 14 4-8 12-14 22-14 13 0 24 9 24 24 0 18-16 38-46 60z" fill="#ff8a1f"/><path d="M50 26C40 42 40 70 50 88M50 26C60 42 60 70 50 88" stroke="#b84a0a" stroke-width="4" fill="none"/><path d="M48 24c0-8 2-13 7-17" stroke="#3f8f3a" stroke-width="8" fill="none" stroke-linecap="round"/></svg>';
+function gameBox(){
+  const GOAL=6;let got=0;
+  body.innerHTML=`<h2>Quick! Catch ${GOAL} pumpkins</h2><div id="field"></div><div id="count">0 / ${GOAL}</div>`;
+  const field=document.getElementById('field'),count=document.getElementById('count');
+  const spawn=()=>{
+    const b=document.createElement('button');b.className='tgt';b.setAttribute('aria-label','Pumpkin');b.innerHTML=pk;
+    b.style.left=(12+Math.random()*76)+'%';b.style.top=(14+Math.random()*72)+'%';
+    b.addEventListener('pointerdown',()=>{b.remove();got++;count.textContent=`${got} / ${GOAL}`;
+      if(got<GOAL)spawn();else{field.remove();count.remove();done('Congratulations!')}});
+    field.appendChild(b);
+  };
+  spawn();
+}
+
+// a tap (not a swipe) on a picture card opens it
+let down=null;
+addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()}},true);
+addEventListener('pointerup',e=>{
+  if(!down||inSheet()||!bg.classList.contains('on'))return;
+  if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>12||performance.now()-down.t>500)return;
+  for(const c of bg.querySelectorAll('.pic[data-act]:not([data-act=""])')){
+    const r=c.getBoundingClientRect();
+    if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){open(c.dataset.act,c);break}
+  }
+});
 }
 </script>
 </body>
