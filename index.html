@@ -41,7 +41,9 @@ button:focus{outline:none}button:focus-visible{outline:3px solid #fff;outline-of
 #bg{position:fixed;inset:0;pointer-events:none}
 .w{position:absolute;opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--sr)) scale(.7);transition:transform 1.3s cubic-bezier(.2,1.25,.4,1),opacity .7s;will-change:transform}
 #bg.on .w{opacity:1;transform:none}
-.w.pic{width:clamp(120px,30vw,250px)}
+.w.pic{width:clamp(120px,30vw,250px);z-index:2}
+#bg.on .w.pic[data-act]:not([data-act=""]){pointer-events:auto;cursor:pointer}
+.w.pic:active .card{scale:.94;transition:scale .1s}
 .card{padding:6px 6px 18px;background:#fff4e6;border-radius:6px;box-shadow:0 10px 24px #0008;
   transform:rotate(var(--r));animation:drift 9s ease-in-out infinite alternate;opacity:.62}
 .card img{display:block;width:100%;aspect-ratio:5/4;object-fit:cover;border-radius:3px;image-rendering:pixelated}
@@ -343,17 +345,9 @@ function gameBox(){
   };
 }
 
-// a tap (not a swipe) on a picture card opens it
-let down=null;
-addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()}},true);
-addEventListener('pointerup',e=>{
-  if(!down||inSheet()||!bg.classList.contains('on'))return;
-  if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>12||performance.now()-down.t>500)return;
-  for(const c of bg.querySelectorAll('.pic[data-act]:not([data-act=""])')){
-    const r=c.getBoundingClientRect();
-    if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){open(c.dataset.act,c);break}
-  }
-});
+// tapping a picture card opens it (the cards take taps directly once the heart is open)
+for(const c of bg.querySelectorAll('.pic[data-act]:not([data-act=""])'))
+  c.addEventListener('click',()=>{if(bg.classList.contains('on')&&!inSheet())open(c.dataset.act,c)});
 }
 </script>
 </body>
