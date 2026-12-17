@@ -76,10 +76,21 @@ button:focus{outline:none}button:focus-visible{outline:3px solid #fff;outline-of
 #bar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#ff8a1f,#ffc067);transition:width .3s}
 #gift{display:grid;justify-items:center;gap:10px;margin:18px auto 6px;border:0;background:none;color:#ffd7a8;font:700 18px Fredoka,sans-serif;cursor:pointer}
 #gift svg{width:110px;height:110px;animation:wob 1.1s ease-in-out infinite;filter:drop-shadow(0 0 16px #ff8a1f)}
+#gc,#bar,#count,#gift{transition:opacity .55s ease,transform .55s cubic-bezier(.5,0,.75,0)}
+#gc.out,#bar.out,#count.out{opacity:0;transform:scale(.9) translateY(12px)}
+#gift.out{opacity:0;transform:scale(1.4)}
+#gift.in{animation:giftin .8s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes giftin{from{opacity:0;transform:translateY(40px) scale(.6)}}
+#box h2{transition:opacity .35s}#box h2.fade{opacity:0}
 @keyframes wob{25%{transform:rotate(-8deg) scale(1.05)}75%{transform:rotate(8deg) scale(1.05)}}
 #count{margin-top:10px;text-align:center;font-weight:700;color:#ffd7a8}
-#tip{position:fixed;left:0;right:0;bottom:22px;text-align:center;font-size:15px;color:#ffd7a8;opacity:0;transition:opacity 1s;pointer-events:none}
-#tip.show{opacity:.85}
+#tip{position:fixed;left:50%;bottom:calc(72px + env(safe-area-inset-bottom));z-index:6;width:max-content;max-width:calc(100% - 32px);display:flex;align-items:center;gap:12px;
+  padding:12px 18px 12px 14px;border-radius:999px;background:#ff8a1f;color:#2a0f2e;font:700 16px/1.25 Fredoka,sans-serif;box-shadow:0 8px 26px #0008,0 0 0 4px #ff8a1f44;
+  opacity:0;transform:translate(-50%,30px) scale(.9);transition:opacity .5s,transform .6s cubic-bezier(.2,1.4,.4,1);pointer-events:none}
+#tip.show{opacity:1;transform:translate(-50%,0)}
+#tip .hand{flex:none;position:relative;width:46px;height:28px;border-radius:14px;background:#2a0f2e22}
+#tip .hand::after{content:'';position:absolute;top:5px;left:5px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #ffffff66;animation:swipe 1.3s ease-in-out infinite}
+@keyframes swipe{50%{transform:translateX(18px)}}
 @keyframes drift{to{transform:rotate(calc(var(--r) * -.4)) translateY(-10px)}}
 @keyframes float{to{transform:translateY(-12px) rotate(6deg)}}
 #start{position:fixed;inset:0;z-index:9;display:grid;place-content:center;gap:18px;text-align:center;background:#1a0820f0;border:0;width:100%;color:var(--ink);cursor:pointer}
@@ -107,7 +118,7 @@ button:focus{outline:none}button:focus-visible{outline:3px solid #fff;outline-of
 </div>
 
 <div id="msg"><small>Happy Birthday</small><h1>HALA</h1></div>
-<div id="tip">Swipe the pumpkins, tap the pictures</div>
+<div id="tip"><i class="hand"></i><span>Swipe or tap the pumpkin hearts!<br>Tap the pictures too</span></div>
 <div id="sheet"><div id="box" role="dialog" aria-modal="true"><button id="x" aria-label="Close">×</button><div id="body"></div></div></div>
 
 <script>
@@ -262,7 +273,12 @@ function win(){
   setTimeout(()=>document.getElementById('msg').classList.add('show'),reduce?200:2600);
   setTimeout(()=>bg.classList.add('on'),reduce?0:1800);
   const tip=document.getElementById('tip');
-  setTimeout(()=>tip.classList.add('show'),4200);setTimeout(()=>tip.classList.remove('show'),9500);
+  // show the tip once the heart is formed; it goes away after a while, or soon after she starts playing
+  setTimeout(()=>{tip.classList.add('show');
+    const hideT=setTimeout(()=>tip.classList.remove('show'),7000);
+    let moved=0;const play=()=>{if(++moved>25){removeEventListener('pointermove',play);clearTimeout(hideT);setTimeout(()=>tip.classList.remove('show'),1200)}};
+    addEventListener('pointermove',play,{passive:true});
+  },3400);
 }
 
 // ---- tap a picture: note, quiz or game in a sheet that slides up ----
@@ -295,7 +311,7 @@ function quiz(){
 
 const pk='<svg viewBox="0 0 100 100"><path d="M50 92C20 70 4 50 4 32 4 17 15 8 28 8c10 0 18 6 22 14 4-8 12-14 22-14 13 0 24 9 24 24 0 18-16 38-46 60z" fill="#ff8a1f"/><path d="M50 26C40 42 40 70 50 88M50 26C60 42 60 70 50 88" stroke="#b84a0a" stroke-width="4" fill="none"/><path d="M48 24c0-8 2-13 7-17" stroke="#3f8f3a" stroke-width="8" fill="none" stroke-linecap="round"/></svg>';
 // game: slide Hala left/right to catch falling pumpkins, then open the gift
-const GIFT='You caught them all! Funny how the best things always end up with you… our next Minecraft world is waiting <:';  // the note she gets after the game
+const GIFT='You caught them all! I’m really glad I met you… so, when’s our next Minecraft world? <:';  // the note she gets after the game
 const heroImg=new Image();heroImg.src='img/hala2.webp';
 function gameBox(){
   const GOAL=8;let got=0;
@@ -333,15 +349,25 @@ function gameBox(){
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
+  // smooth hand-off: the game fades and shrinks away, then the gift rises in
+  const swapTitle=t=>{const h=body.querySelector('h2');h.classList.add('fade');setTimeout(()=>{h.textContent=t;h.classList.remove('fade')},350)};
   const win=()=>{
     if(!gc.isConnected)return;
-    gc.remove();document.getElementById('bar').remove();count.remove();
-    body.querySelector('h2').textContent='Congratulations!';
-    body.insertAdjacentHTML('beforeend',`<button id="gift" aria-label="Open your gift">${pk}<span>Tap to open your gift</span></button>`);
+    const parts=[gc,document.getElementById('bar'),count];
+    parts.forEach(el=>el.classList.add('out'));
+    swapTitle('Congratulations!');
     for(const p of P){p.vx+=(Math.random()-.5)*10;p.vy+=(Math.random()-.5)*10}
-    document.getElementById('gift').addEventListener('click',e=>{e.currentTarget.remove();
-      body.querySelector('h2').textContent='Your gift';
-      body.insertAdjacentHTML('beforeend',`<div class="note"><p dir="auto">${esc(GIFT)}</p></div>`)});
+    setTimeout(()=>{
+      if(!body.contains(gc))return;
+      parts.forEach(el=>el.remove());
+      body.insertAdjacentHTML('beforeend',`<button id="gift" class="in" aria-label="Open your gift">${pk}<span>Tap to open your gift</span></button>`);
+      const gift=document.getElementById('gift');
+      gift.addEventListener('click',()=>{
+        if(gift.classList.contains('out'))return;
+        gift.classList.remove('in');gift.classList.add('out');swapTitle('Your gift');
+        setTimeout(()=>{gift.remove();body.insertAdjacentHTML('beforeend',`<div class="note"><p dir="auto">${esc(GIFT)}</p></div>`)},500);
+      });
+    },600);
   };
 }
 
