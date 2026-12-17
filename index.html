@@ -59,7 +59,7 @@ button:focus{outline:none}button:focus-visible{outline:3px solid #fff;outline-of
 #box h2{margin:0 40px 14px 0;font:700 21px/1.25 Fredoka,sans-serif;color:#ffd7a8}
 #box p{margin:0;font-size:17px;line-height:1.6;white-space:pre-line}
 .opt{display:block;width:100%;margin:10px 0 0;padding:14px 16px;border:2px solid #ff8a1f;border-radius:14px;background:#ff8a1f22;color:#fff;font:700 18px Fredoka,sans-serif;text-align:start;cursor:pointer;transition:.25s}
-.opt small{display:block;font-weight:500;font-size:14px;color:#ffb4c8;margin-top:4px}
+.opt small{display:block;font-weight:500;font-size:13px;color:#ffb4c8b0;margin-top:2px}
 .opt.wrong{border-color:#ffffff30;background:#ffffff0d;color:#ffffff90;animation:shake .35s}
 .opt.right{border-color:#7be08a;background:#7be08a33}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
@@ -278,12 +278,12 @@ const done=msg=>{body.insertAdjacentHTML('beforeend',`<div class="yay">${msg}</d
   closeT=setTimeout(close,2600)};
 
 const QUIZ={q:'When was the first time we played Minecraft together?',
-  a:[['5th of November','Not this one'],['3rd of December','Not the December one either'],['31st of May','']]};
+  a:[['5th of November',''],['3rd of December','not this one'],['31st of May','not this one']]};
 function quiz(){
-  body.innerHTML=`<h2>${esc(QUIZ.q)}</h2>`+QUIZ.a.map(([t],i)=>`<button class="opt" data-i="${i}">${esc(t)}<small></small></button>`).join('');
+  body.innerHTML=`<h2>${esc(QUIZ.q)}</h2>`+QUIZ.a.map(([t,n],i)=>`<button class="opt" data-i="${i}">${esc(t)}${n?`<small>${esc(n)}</small>`:''}</button>`).join('');
   body.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{
     const [,note]=QUIZ.a[b.dataset.i];
-    if(note){b.classList.remove('wrong');void b.offsetWidth;b.classList.add('wrong');b.querySelector('small').textContent=note}
+    if(note){b.classList.remove('wrong');void b.offsetWidth;b.classList.add('wrong')}
     else if(!b.classList.contains('right')){b.classList.add('right');done('You remembered!')}
   }));
 }
